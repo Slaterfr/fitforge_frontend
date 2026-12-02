@@ -162,9 +162,9 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as React.DialogHTMLAttributes<HTMLDialogElement>)}
-      className="w-full max-w-2xl rounded-2xl bg-surface text-charcoal border border-hairline shadow-elevated p-0 m-auto backdrop:bg-charcoal/35"
+      className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[88dvh] rounded-2xl bg-surface text-charcoal border border-hairline shadow-elevated p-0 m-auto overflow-hidden backdrop:bg-charcoal/35"
     >
-      <div className="p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div className="p-5 sm:p-8 max-h-[88dvh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-hairline">
           <div>
             <span className="text-[11px] uppercase tracking-widest text-stone">

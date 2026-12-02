@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { clothesApi } from "../api/client";
 import { Cloth, ClothCategory, Season } from "../api/types";
+import { optimizeImageForUpload } from "../utils/imageResize";
 
 interface UploadGarmentModalProps {
   isOpen: boolean;
@@ -151,19 +152,38 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
     onClose();
   };
 
-  const processPickedFile = async (file: File) => {
+  const processPickedFile = async (rawFile: File) => {
     setError(null);
-    const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
-    const fileExt = file.name.split(".").pop()?.toLowerCase() || "";
+    const rawSizeMb = (rawFile.size / (1024 * 1024)).toFixed(2);
+    const fileExt = rawFile.name.split(".").pop()?.toLowerCase() || "";
 
-    if (fileExt === "heic" || fileExt === "heif" || file.type === "image/heic" || file.type === "image/heif") {
+    if (
+      fileExt === "heic" ||
+      fileExt === "heif" ||
+      rawFile.type === "image/heic" ||
+      rawFile.type === "image/heif"
+    ) {
       setError(
-        `Unsupported mobile format (.${fileExt || "heic"}, ${fileSizeMb} MB). Please upload a JPG, PNG, or WEBP photo (on iPhone, set Camera → Formats → Most Compatible, or share/export as JPEG).`
+        `Unsupported mobile format (.${fileExt || "heic"}, ${rawSizeMb} MB). Please upload a JPG, PNG, or WEBP photo (on iPhone, set Camera → Formats → Most Compatible, or share/export as JPEG).`
       );
       return;
     }
 
+    if (rawFile.size > 15 * 1024 * 1024) {
+      setError(
+        `Image is ${rawSizeMb} MB, which is too large to process in the browser.`
+      );
+      return;
+    }
+
+    setStep("analyzing");
+
+    // Downscale large mobile camera photos to ~300-500 KB JPEG before uploading
+    const file = await optimizeImageForUpload(rawFile);
+    const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+
     if (file.size > 8 * 1024 * 1024) {
+      setStep("pick");
       setError(
         `Image is ${fileSizeMb} MB, which exceeds the 8.00 MB maximum limit.`
       );
@@ -174,7 +194,6 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
     const localUrl = URL.createObjectURL(file);
     setSelectedFile(file);
     setPreviewUrl(localUrl);
-    setStep("analyzing");
 
     try {
       const analysis = await clothesApi.analyzePhoto(file);
@@ -254,9 +273,9 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as React.DialogHTMLAttributes<HTMLDialogElement>)}
-      className="w-full max-w-2xl rounded-2xl bg-surface text-charcoal border border-hairline shadow-elevated p-0 m-auto backdrop:bg-charcoal/35"
+      className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[88dvh] rounded-2xl bg-surface text-charcoal border border-hairline shadow-elevated p-0 m-auto overflow-hidden backdrop:bg-charcoal/35"
     >
-      <div className="p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div className="p-5 sm:p-8 max-h-[88dvh] overflow-y-auto">
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-5 border-b border-hairline">
           <div>
