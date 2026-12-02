@@ -9,7 +9,7 @@ import {
 } from "./types";
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8000"
+  import.meta.env.VITE_API_URL?.trim() || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
 const TOKEN_STORAGE_KEY = "fitforge_jwt_token";
@@ -49,10 +49,12 @@ export function clearAuthSession(): void {
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  endpoint: string;
+  constructor(message: string, status: number, endpoint: string = "") {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.endpoint = endpoint;
   }
 }
 
@@ -74,10 +76,25 @@ async function apiFetch<T>(
     ? endpoint
     : `${API_BASE_URL}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    const rawMsg =
+      networkErr instanceof Error ? networkErr.message : String(networkErr);
+    const hint =
+      options.body instanceof FormData
+        ? "Could not reach the server to upload the image. Common causes in production: Nginx/proxy rejecting uploads > 1 MB (set client_max_body_size 10m;), missing CORS headers on a proxy error, or mixed HTTP/HTTPS."
+        : "Could not reach the server. Check your network connection, CORS_ORIGINS, or backend availability.";
+    throw new ApiError(
+      `Network error (${rawMsg}) on ${options.method || "GET"} ${endpoint}. ${hint}`,
+      0,
+      endpoint
+    );
+  }
 
   if (response.status === 401) {
     clearAuthSession();
@@ -85,18 +102,42 @@ async function apiFetch<T>(
   }
 
   if (!response.ok) {
-    let errorDetail = `Request failed (${response.status})`;
-    try {
-      const errJson = await response.json();
-      if (typeof errJson.detail === "string") {
-        errorDetail = errJson.detail;
-      } else if (Array.isArray(errJson.detail)) {
-        errorDetail = errJson.detail.map((e: { msg?: string }) => e.msg).join(", ");
+    let errorDetail = `HTTP ${response.status} ${response.statusText || ""}`.trim();
+    const contentType = response.headers.get("content-type") || "";
+
+    if (response.status === 413) {
+      errorDetail =
+        "File is too large for the server or reverse proxy (HTTP 413). If the photo is under 8 MB, ensure Nginx has 'client_max_body_size 10m;' configured.";
+    } else if (contentType.includes("application/json")) {
+      try {
+        const errJson = await response.json();
+        if (typeof errJson.detail === "string") {
+          errorDetail = `[HTTP ${response.status}] ${errJson.detail}`;
+        } else if (Array.isArray(errJson.detail)) {
+          const formatted = errJson.detail
+            .map((e: { loc?: (string | number)[]; msg?: string }) => {
+              const field = e.loc ? e.loc.slice(1).join(".") : "";
+              return field ? `${field}: ${e.msg}` : e.msg;
+            })
+            .join("; ");
+          errorDetail = `[HTTP ${response.status}] Validation error: ${formatted}`;
+        }
+      } catch {
+        // Keep HTTP status fallback
       }
-    } catch {
-      // Fallback to status text
+    } else {
+      try {
+        const text = (await response.text()).trim();
+        if (text) {
+          const cleanText = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 180);
+          errorDetail = `[HTTP ${response.status}] ${cleanText}`;
+        }
+      } catch {
+        // Keep HTTP status fallback
+      }
     }
-    throw new ApiError(errorDetail, response.status);
+
+    throw new ApiError(errorDetail, response.status, endpoint);
   }
 
   if (response.status === 204) {

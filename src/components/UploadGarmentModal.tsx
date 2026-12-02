@@ -153,8 +153,20 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
 
   const processPickedFile = async (file: File) => {
     setError(null);
+    const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    const fileExt = file.name.split(".").pop()?.toLowerCase() || "";
+
+    if (fileExt === "heic" || fileExt === "heif" || file.type === "image/heic" || file.type === "image/heif") {
+      setError(
+        `Unsupported mobile format (.${fileExt || "heic"}, ${fileSizeMb} MB). Please upload a JPG, PNG, or WEBP photo (on iPhone, set Camera → Formats → Most Compatible, or share/export as JPEG).`
+      );
+      return;
+    }
+
     if (file.size > 8 * 1024 * 1024) {
-      setError("Image exceeds the 8 MB maximum limit.");
+      setError(
+        `Image is ${fileSizeMb} MB, which exceeds the 8.00 MB maximum limit.`
+      );
       return;
     }
 
@@ -181,16 +193,17 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
       setSeason(analysis.season || "all");
       setStep("confirm");
     } catch (err) {
-      // Even if AI analysis is unavailable (e.g. missing API key), gracefully move to confirm step so user can edit and save
+      // Even if AI analysis fails, move to confirm step with detailed diagnostic error
       setName(file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "));
       setDescription("Classic wardrobe staple.");
       setSubcategory("Essential");
       setColor("Neutral");
       setStep("confirm");
+      const diag = `(${file.name}, ${file.type || "unknown type"}, ${fileSizeMb} MB)`;
       setError(
         err instanceof Error
-          ? `${err.message} — You can review and fill the details manually below.`
-          : "AI auto-tagging unavailable; please confirm details below."
+          ? `Photo analysis failed ${diag}: ${err.message} — You can still edit details and try saving below.`
+          : `Photo analysis failed ${diag} — please confirm details manually below.`
       );
     }
   };
@@ -224,8 +237,12 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
       onUploaded(created);
       handleClose();
     } catch (err) {
+      const fileSizeMb = (selectedFile.size / (1024 * 1024)).toFixed(2);
+      const diag = `(${selectedFile.name}, ${selectedFile.type || "unknown type"}, ${fileSizeMb} MB)`;
       setError(
-        err instanceof Error ? err.message : "Failed to save garment."
+        err instanceof Error
+          ? `Upload failed ${diag}: ${err.message}`
+          : `Upload failed ${diag}.`
       );
     } finally {
       setIsSaving(false);
