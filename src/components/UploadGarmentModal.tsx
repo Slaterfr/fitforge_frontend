@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { clothesApi } from "../api/client";
 import { Cloth, ClothCategory, Season } from "../api/types";
+import { useLanguage } from "../i18n/LanguageContext";
 import { optimizeImageForUpload } from "../utils/imageResize";
 
 interface UploadGarmentModalProps {
@@ -53,6 +54,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
   onClose,
   onUploaded,
 }) => {
+  const { language, t, labelCategory, labelFit, labelWeather } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
@@ -196,7 +198,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
     setPreviewUrl(localUrl);
 
     try {
-      const analysis = await clothesApi.analyzePhoto(file);
+      const analysis = await clothesApi.analyzePhoto(file, language);
       setName(analysis.name || "Untitled Piece");
       setDescription(analysis.description || "Editorial wardrobe piece.");
       setCategory(analysis.category || "top");
@@ -280,16 +282,14 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
         <div className="flex items-center justify-between pb-5 border-b border-hairline">
           <div>
             <h1 id={titleId} className="font-serif text-3xl text-charcoal">
-              Add Garment to Archive
+              {t("addGarmentTitle")}
             </h1>
-            <p className="text-xs text-stone mt-0.5">
-              Validated up to 8 MB · Auto-oriented &amp; archived as WebP
-            </p>
+            <p className="text-xs text-stone mt-0.5">{t("addGarmentSub")}</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Close modal"
+            aria-label={t("close")}
             className="p-2 rounded-full text-stone hover:text-charcoal hover:bg-sand-100 transition-colors"
           >
             <X className="w-5 h-5" strokeWidth={1.5} />
@@ -319,12 +319,10 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 <ImagePlus className="w-5 h-5 text-charcoal" strokeWidth={1.5} />
               </div>
               <p className="text-sm font-medium text-charcoal">
-                Drop your garment photo here, or{" "}
-                <span className="underline">browse</span>
+                {t("dropPrompt")}{" "}
+                <span className="underline">{t("browse")}</span>
               </p>
-              <p className="text-xs text-stone mt-1.5">
-                Supports JPG, PNG, and WEBP up to 8 MB · Camera or gallery on mobile
-              </p>
+              <p className="text-xs text-stone mt-1.5">{t("dropSub")}</p>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -354,11 +352,9 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
             )}
             <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-sand-100 border border-hairline text-xs font-medium text-charcoal">
               <Loader2 className="w-4 h-4 animate-spin text-sage-600" strokeWidth={1.5} />
-              <span>Analyzing garment details with Gemini Vision...</span>
+              <span>{t("analyzingText")}</span>
             </div>
-            <p className="text-xs text-stone mt-2">
-              Detecting category, silhouette, color palette, and seasonal weight.
-            </p>
+            <p className="text-xs text-stone mt-2">{t("analyzingSub")}</p>
           </div>
         )}
 
@@ -382,7 +378,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                   onClick={resetModal}
                   className="mt-3 text-xs text-stone hover:text-charcoal underline"
                 >
-                  Choose another photo
+                  {t("chooseAnotherPhoto")}
                 </button>
               </div>
 
@@ -390,12 +386,12 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
               <div className="sm:col-span-8 space-y-4">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sage-50 border border-sage-200 text-[11px] font-medium text-sage-700">
                   <Sparkles className="w-3 h-3" strokeWidth={1.5} />
-                  <span>AI Attributes Detected — Review or tweak below</span>
+                  <span>{t("aiDetectedBanner")}</span>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                    Garment Title
+                    {t("garmentTitle")}
                   </label>
                   <input
                     type="text"
@@ -409,7 +405,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                      Category
+                      {t("categoryLabel")}
                     </label>
                     <select
                       value={category}
@@ -420,7 +416,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c.value} value={c.value}>
-                          {c.label}
+                          {labelCategory(c.value)}
                         </option>
                       ))}
                     </select>
@@ -428,13 +424,13 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
 
                   <div>
                     <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                      Subcategory
+                      {t("subcategoryLabel")}
                     </label>
                     <input
                       type="text"
                       value={subcategory}
                       onChange={(e) => setSubcategory(e.target.value)}
-                      placeholder="e.g. Oxford Shirt, Chino"
+                      placeholder={t("subcategoryPlaceholder")}
                       className="w-full rounded-xl bg-alabaster border border-hairline px-3.5 py-2.5 text-sm text-charcoal focus:outline-none focus:border-charcoal"
                     />
                   </div>
@@ -443,20 +439,20 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                      Primary Color
+                      {t("primaryColor")}
                     </label>
                     <input
                       type="text"
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
-                      placeholder="e.g. Charcoal Gray"
+                      placeholder={t("colorPlaceholder")}
                       className="w-full rounded-xl bg-alabaster border border-hairline px-3.5 py-2.5 text-sm text-charcoal focus:outline-none focus:border-charcoal"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                      Fit / Silhouette
+                      {t("fitLabel")}
                     </label>
                     <select
                       value={fit}
@@ -465,7 +461,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                     >
                       {FIT_OPTIONS.map((f) => (
                         <option key={f} value={f}>
-                          {f}
+                          {labelFit(f)}
                         </option>
                       ))}
                     </select>
@@ -475,7 +471,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 {/* Weather Selector Pills */}
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                    Ideal Weather
+                    {t("idealWeather")}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {WEATHER_OPTIONS.map((w) => (
@@ -489,7 +485,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                             : "bg-alabaster text-stone border-hairline hover:text-charcoal"
                         }`}
                       >
-                        {w}
+                        {labelWeather(w)}
                       </button>
                     ))}
                   </div>
@@ -498,7 +494,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 {/* Style Tags Pills */}
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                    Style Tags
+                    {t("styleTags")}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {STYLE_PRESETS.map((tag) => {
@@ -524,7 +520,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1.5">
-                    Styling &amp; Fabric Notes
+                    {t("stylingNotes")}
                   </label>
                   <textarea
                     rows={2}
@@ -542,7 +538,7 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 onClick={handleClose}
                 className="px-4 py-2.5 rounded-xl border border-hairline text-xs font-medium text-stone hover:text-charcoal"
               >
-                Cancel
+                {t("cancel")}
               </button>
               <button
                 type="submit"
@@ -552,12 +548,12 @@ export const UploadGarmentModal: React.FC<UploadGarmentModalProps> = ({
                 {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
-                    <span>Archiving WebP...</span>
+                    <span>{t("archivingWebp")}</span>
                   </>
                 ) : (
                   <>
                     <Upload className="w-4 h-4" strokeWidth={1.5} />
-                    <span>Save to Closet</span>
+                    <span>{t("saveToCloset")}</span>
                   </>
                 )}
               </button>

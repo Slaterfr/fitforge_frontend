@@ -11,13 +11,16 @@ import {
 import { Cloth, Outfit, User } from "./api/types";
 import { ClosetGrid } from "./components/ClosetGrid";
 import { GarmentDetailModal } from "./components/GarmentDetailModal";
+import { LanguageToggle } from "./components/LanguageToggle";
 import { Login } from "./components/Login";
 import { OutfitBuilder } from "./components/OutfitBuilder";
 import { UploadGarmentModal } from "./components/UploadGarmentModal";
+import { useLanguage } from "./i18n/LanguageContext";
 
 type ActiveTab = "closet" | "stylist";
 
 export const App: React.FC = () => {
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(() =>
     getStoredToken() ? getStoredUser() : null
   );
@@ -120,45 +123,51 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("closet")}
-              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
                 activeTab === "closet"
                   ? "bg-charcoal text-alabaster"
                   : "text-stone hover:text-charcoal"
               }`}
             >
               <Shirt className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>My Closet ({clothes.length})</span>
+              <span>
+                {t("myCloset")} ({clothes.length})
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("stylist")}
-              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
                 activeTab === "stylist"
                   ? "bg-charcoal text-alabaster"
                   : "text-stone hover:text-charcoal"
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Outfit Studio ({outfits.length})</span>
+              <span>
+                {t("outfitStudio")} ({outfits.length})
+              </span>
             </button>
           </nav>
 
-          {/* Right Actions: + Add Piece & Sign Out */}
-          <div className="flex items-center gap-2.5">
+          {/* Right Actions: Language Toggle, + Add Piece & Sign Out */}
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+
             <button
               type="button"
               onClick={() => setIsUploadOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-charcoal text-alabaster px-4 py-2 text-xs font-medium hover:bg-charcoal/90 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-charcoal text-alabaster px-4 py-2 text-xs font-medium hover:bg-charcoal/90 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span className="hidden sm:inline">Add Piece</span>
+              <span>{t("addPiece")}</span>
             </button>
 
             <button
               type="button"
               onClick={handleLogout}
-              title="Sign out"
-              aria-label="Sign out"
+              title={t("signOut")}
+              aria-label={t("signOut")}
               className="p-2 rounded-full border border-hairline bg-surface text-stone hover:text-charcoal transition-colors"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
@@ -196,11 +205,11 @@ export const App: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsUploadOpen(true)}
-        aria-label="Add garment piece"
+        aria-label={t("addPiece")}
         className="sm:hidden fixed bottom-6 right-6 z-20 inline-flex items-center gap-2 rounded-full bg-charcoal text-alabaster px-5 py-3.5 text-xs font-medium shadow-elevated"
       >
         <Plus className="w-4 h-4" strokeWidth={1.5} />
-        <span>Add Piece</span>
+        <span>{t("addPiece")}</span>
       </button>
 
       {/* Upload Garment Modal */}

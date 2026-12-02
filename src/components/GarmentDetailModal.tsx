@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Check, Loader2, Trash2, X } from "lucide-react";
-import { clothesApi } from "../api/client";
+import { Check, Languages, Loader2, Trash2, X } from "lucide-react";
+import { aiApi, clothesApi } from "../api/client";
 import { Cloth, ClothCategory } from "../api/types";
+import { useLanguage } from "../i18n/LanguageContext";
 import { AuthenticatedImage } from "./AuthenticatedImage";
 
 interface GarmentDetailModalProps {
@@ -11,13 +12,13 @@ interface GarmentDetailModalProps {
   onDeleted: (clothId: string) => void;
 }
 
-const CATEGORIES: { label: string; value: ClothCategory }[] = [
-  { label: "Top", value: "top" },
-  { label: "Bottom", value: "bottom" },
-  { label: "Outerwear / Layer", value: "outerwear" },
-  { label: "Footwear", value: "footwear" },
-  { label: "Accessory", value: "accessory" },
-  { label: "One-Piece", value: "one_piece" },
+const CATEGORIES: ClothCategory[] = [
+  "top",
+  "bottom",
+  "outerwear",
+  "footwear",
+  "accessory",
+  "one_piece",
 ];
 
 const FIT_OPTIONS = [
@@ -37,6 +38,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
   onUpdated,
   onDeleted,
 }) => {
+  const { language, t, labelCategory, labelFit, labelWeather } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -52,6 +54,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +122,34 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
   if (!cloth) return null;
 
+  const handleTranslateFields = async () => {
+    setIsTranslating(true);
+    setError(null);
+    try {
+      const inputs = [
+        name || " ",
+        subcategory || " ",
+        color || " ",
+        stylesText || " ",
+        description || " ",
+      ];
+      const res = await aiApi.translate(inputs, language);
+      if (res.translations.length === 5) {
+        if (name) setName(res.translations[0].trim());
+        if (subcategory) setSubcategory(res.translations[1].trim());
+        if (color) setColor(res.translations[2].trim());
+        if (stylesText) setStylesText(res.translations[3].trim());
+        if (description) setDescription(res.translations[4].trim());
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "AI translation failed."
+      );
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -165,23 +196,40 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
       className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[88dvh] rounded-2xl bg-surface text-charcoal border border-hairline shadow-elevated p-0 m-auto overflow-hidden backdrop:bg-charcoal/35"
     >
       <div className="p-5 sm:p-8 max-h-[88dvh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-hairline">
-          <div>
+        <div className="flex items-start justify-between gap-3 pb-4 border-b border-hairline">
+          <div className="min-w-0">
             <span className="text-[11px] uppercase tracking-widest text-stone">
-              Garment Archive Record
+              {t("archiveRecord")}
             </span>
-            <h1 id={titleId} className="font-serif text-3xl text-charcoal">
-              {cloth.name}
+            <h1 id={titleId} className="font-serif text-3xl text-charcoal truncate">
+              {name || cloth.name}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close detail view"
-            className="p-2 rounded-full text-stone hover:text-charcoal hover:bg-sand-100 transition-colors"
-          >
-            <X className="w-5 h-5" strokeWidth={1.5} />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isTranslating}
+              onClick={handleTranslateFields}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-hairline bg-alabaster text-[11px] font-medium text-charcoal hover:border-charcoal/40 disabled:opacity-50 transition-colors"
+            >
+              {isTranslating ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+              ) : (
+                <Languages className="w-3.5 h-3.5 text-sage-600" strokeWidth={1.5} />
+              )}
+              <span>
+                {isTranslating ? t("translating") : t("translateWithAI")}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("close")}
+              className="p-2 rounded-full text-stone hover:text-charcoal hover:bg-sand-100 transition-colors"
+            >
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -201,9 +249,8 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                 />
               </div>
 
-              {/* Clean / In Laundry Quick Toggle */}
               <div className="mt-3 flex items-center justify-between px-3 py-2 rounded-xl bg-alabaster border border-hairline">
-                <span className="text-xs text-stone">Availability</span>
+                <span className="text-xs text-stone">{t("availability")}</span>
                 <button
                   type="button"
                   onClick={() => setIsClean((v) => !v)}
@@ -213,7 +260,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                       : "bg-sand-100 text-stone border-hairline"
                   }`}
                 >
-                  {isClean ? "Clean / Available" : "In Laundry"}
+                  {isClean ? t("cleanAvailable") : t("inLaundry")}
                 </button>
               </div>
             </div>
@@ -222,7 +269,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
             <div className="sm:col-span-7 space-y-4">
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                  Title
+                  {t("titleLabel")}
                 </label>
                 <input
                   type="text"
@@ -236,7 +283,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                    Category
+                    {t("categoryLabel")}
                   </label>
                   <select
                     value={category}
@@ -246,8 +293,8 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                     className="w-full rounded-xl bg-alabaster border border-hairline px-3 py-2 text-sm text-charcoal focus:outline-none focus:border-charcoal"
                   >
                     {CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
+                      <option key={c} value={c}>
+                        {labelCategory(c)}
                       </option>
                     ))}
                   </select>
@@ -255,7 +302,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                    Subcategory
+                    {t("subcategoryLabel")}
                   </label>
                   <input
                     type="text"
@@ -269,7 +316,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                    Primary Color
+                    {t("primaryColor")}
                   </label>
                   <input
                     type="text"
@@ -281,7 +328,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                    Fit
+                    {t("fitLabel")}
                   </label>
                   <select
                     value={fit}
@@ -290,7 +337,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                   >
                     {FIT_OPTIONS.map((f) => (
                       <option key={f} value={f}>
-                        {f}
+                        {labelFit(f)}
                       </option>
                     ))}
                   </select>
@@ -299,7 +346,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                  Weather Suitability
+                  {t("weatherSuitability")}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {WEATHER_OPTIONS.map((w) => (
@@ -313,7 +360,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                           : "bg-alabaster text-stone border-hairline"
                       }`}
                     >
-                      {w}
+                      {labelWeather(w)}
                     </button>
                   ))}
                 </div>
@@ -321,7 +368,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                  Style Tags (comma-separated)
+                  {t("styleTagsComma")}
                 </label>
                 <input
                   type="text"
@@ -334,7 +381,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-stone mb-1">
-                  AI Description &amp; Notes
+                  {t("aiDescNotes")}
                 </label>
                 <textarea
                   rows={3}
@@ -355,7 +402,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-red-700 hover:bg-red-50 transition-colors"
               >
                 <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                <span>Delete Piece</span>
+                <span>{t("deletePiece")}</span>
               </button>
             ) : (
               <div className="flex items-center gap-2">
@@ -365,14 +412,14 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                   onClick={handleDelete}
                   className="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-medium hover:bg-red-700"
                 >
-                  {isDeleting ? "Removing..." : "Confirm Delete"}
+                  {isDeleting ? t("removing") : t("confirmDelete")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
                   className="px-3 py-2 rounded-xl border border-hairline text-xs text-stone"
                 >
-                  Keep
+                  {t("keep")}
                 </button>
               </div>
             )}
@@ -383,7 +430,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl border border-hairline text-xs font-medium text-stone hover:text-charcoal"
               >
-                Close
+                {t("close")}
               </button>
               <button
                 type="submit"
@@ -395,7 +442,7 @@ export const GarmentDetailModal: React.FC<GarmentDetailModalProps> = ({
                 ) : (
                   <Check className="w-4 h-4" strokeWidth={1.5} />
                 )}
-                <span>Save Changes</span>
+                <span>{t("saveChanges")}</span>
               </button>
             </div>
           </div>

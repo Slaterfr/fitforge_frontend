@@ -2,12 +2,15 @@ import React, { useState } from "react";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { authApi, setAuthSession } from "../api/client";
 import { User } from "../api/types";
+import { useLanguage } from "../i18n/LanguageContext";
+import { LanguageToggle } from "./LanguageToggle";
 
 interface LoginProps {
   onAuthenticated: (user: User) => void;
 }
 
 export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -31,9 +34,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
       onAuthenticated(response.user);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to authenticate. Please verify your credentials."
+        err instanceof Error ? err.message : t("authFallbackError")
       );
     } finally {
       setIsSubmitting(false);
@@ -41,20 +42,23 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
   };
 
   return (
-    <div className="min-h-screen bg-alabaster flex flex-col justify-center items-center px-4 py-12">
+    <div className="min-h-screen bg-alabaster flex flex-col justify-center items-center px-4 py-12 relative">
+      {/* Top-Right Language Switcher */}
+      <div className="absolute top-5 right-5">
+        <LanguageToggle />
+      </div>
+
       <div className="w-full max-w-md">
         {/* Editorial Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sand-100 border border-hairline text-xs text-stone tracking-widest uppercase mb-4">
             <Sparkles className="w-3.5 h-3.5 text-sage-600" strokeWidth={1.5} />
-            <span>Private Wardrobe Archive</span>
+            <span>{t("privateArchive")}</span>
           </div>
           <h1 className="font-serif text-5xl sm:text-6xl tracking-tight text-charcoal">
             FitForge
           </h1>
-          <p className="mt-2.5 text-sm text-stone">
-            Curated digital closet &amp; personal AI lookbook studio.
-          </p>
+          <p className="mt-2.5 text-sm text-stone">{t("tagline")}</p>
         </div>
 
         {/* Minimalist Editorial Card */}
@@ -72,7 +76,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                   : "border-transparent text-stone hover:text-charcoal"
               }`}
             >
-              Sign In
+              {t("signIn")}
             </button>
             <button
               type="button"
@@ -86,7 +90,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                   : "border-transparent text-stone hover:text-charcoal"
               }`}
             >
-              Create Account
+              {t("createAccount")}
             </button>
           </div>
 
@@ -106,7 +110,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                   htmlFor="emailOrUsername"
                   className="block text-xs font-medium uppercase tracking-wider text-stone mb-2"
                 >
-                  Username or Email
+                  {t("usernameOrEmail")}
                 </label>
                 <input
                   id="emailOrUsername"
@@ -126,7 +130,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                     htmlFor="registerEmail"
                     className="block text-xs font-medium uppercase tracking-wider text-stone mb-2"
                   >
-                    Email Address
+                    {t("emailAddress")}
                   </label>
                   <input
                     id="registerEmail"
@@ -144,7 +148,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                     htmlFor="registerUsername"
                     className="block text-xs font-medium uppercase tracking-wider text-stone mb-2"
                   >
-                    Username
+                    {t("username")}
                   </label>
                   <input
                     id="registerUsername"
@@ -166,7 +170,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
                 htmlFor="password"
                 className="block text-xs font-medium uppercase tracking-wider text-stone mb-2"
               >
-                Password
+                {t("password")}
               </label>
               <input
                 id="password"
@@ -191,12 +195,14 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
-                  <span>Entering Archive...</span>
+                  <span>{t("enteringArchive")}</span>
                 </>
               ) : (
                 <>
                   <span>
-                    {mode === "login" ? "Enter Wardrobe" : "Create Wardrobe"}
+                    {mode === "login"
+                      ? t("enterWardrobe")
+                      : t("createWardrobe")}
                   </span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </>
@@ -206,7 +212,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthenticated }) => {
         </div>
 
         <p className="text-center text-xs text-stone/80 mt-6">
-          Designed for effortless daily dressing &amp; thoughtful curation.
+          {t("loginFooter")}
         </p>
       </div>
     </div>

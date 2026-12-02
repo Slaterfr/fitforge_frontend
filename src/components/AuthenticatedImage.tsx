@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { fetchProtectedImageBlob } from "../api/client";
+import { useLanguage } from "../i18n/LanguageContext";
 
 interface AuthenticatedImageProps {
   /** Relative image_path (e.g. "{user_id}/{cloth_uuid}.webp") or protected endpoint path */
@@ -23,6 +24,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   className = "w-full h-full object-cover",
   containerClassName = "relative w-full h-full overflow-hidden bg-sand-100",
 }) => {
+  const { t } = useLanguage();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -77,7 +79,7 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-sand-50 text-stone p-4 text-center">
           <ImageOff className="w-6 h-6 text-stone/60" strokeWidth={1.5} />
           <span className="text-xs tracking-wide text-stone">
-            Preview unavailable
+            {t("previewUnavailable")}
           </span>
         </div>
       )}

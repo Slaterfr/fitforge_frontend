@@ -5,6 +5,7 @@ import {
   GenerateOutfitsRequest,
   Outfit,
   TokenResponse,
+  TranslateResponse,
   User,
 } from "./types";
 
@@ -172,9 +173,10 @@ export const authApi = {
 export const clothesApi = {
   list: () => apiFetch<Cloth[]>("/api/v1/clothes"),
 
-  analyzePhoto: (file: File) => {
+  analyzePhoto: (file: File, language: "en" | "es" = "en") => {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("language", language);
     return apiFetch<GarmentAIAnalysis>("/api/v1/clothes/analyze", {
       method: "POST",
       body: formData,
@@ -242,6 +244,17 @@ export const outfitsApi = {
   remove: (outfitId: string) =>
     apiFetch<void>(`/api/v1/outfits/${outfitId}`, {
       method: "DELETE",
+    }),
+};
+
+// ---------------------------------------------------------------------------
+// AI Utilities (On-demand bilingual fashion translation)
+// ---------------------------------------------------------------------------
+export const aiApi = {
+  translate: (texts: string[], target_language: "en" | "es") =>
+    apiFetch<TranslateResponse>("/api/v1/ai/translate", {
+      method: "POST",
+      body: JSON.stringify({ texts, target_language }),
     }),
 };
 

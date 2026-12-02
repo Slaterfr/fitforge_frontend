@@ -96,4 +96,9 @@ export interface GenerateOutfitsRequest {
   count?: number;
   only_clean?: boolean;
   save_immediately?: boolean;
+  language?: "en" | "es";
+}
+
+export interface TranslateResponse {
+  translations: string[];
 }
